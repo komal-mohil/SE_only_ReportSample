@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Open Receivables Report - Reference for Kim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+/* Same frame as the other Phase 1 samples: filter notes | selections | report | field notes. */
+:root {
+  --paper: #ffffff; --desk: #eef1f4; --ink: #1b2430; --muted: #5d6877; --rule: #cfd6de;
+  --accent: #1f5f8b; --warn: #9a5b00; --warn-soft: #fbefd9; --neg: #a8321f;
+  --note: #fff9db; --note-rule: #ecdc9a;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #18202a; --desk: #10161d; --ink: #e3e8ee; --muted: #9aa6b4; --rule: #2e3a47;
+    --accent: #7db4dc; --warn: #e6b366; --warn-soft: #3a2c14; --neg: #f08f7c; --note: #332d14; --note-rule: #5c5120;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #18202a; --desk: #10161d; --ink: #e3e8ee; --muted: #9aa6b4; --rule: #2e3a47;
+  --accent: #7db4dc; --warn: #e6b366; --warn-soft: #3a2c14; --neg: #f08f7c; --note: #332d14; --note-rule: #5c5120;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--desk); color: var(--ink); font: 14px/1.45 var(--font-body);
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "filters report" "filter-notes report" "field-notes report"; gap: 16px 20px; max-width: 1400px; margin: 0 auto; align-items: start; }
+@media (min-width: 1280px) {
+  .app { grid-template-columns: auto 270px minmax(0, 1fr) auto; grid-template-rows: auto; grid-template-areas: "filter-notes filters report field-notes"; gap: 16px; max-width: 1760px; }
+  .panel, .notes { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .notes { width: max-content; }
+  .notes-filters:has(details[open]) { width: 210px; }
+  .notes-fields:has(details[open]) { width: 230px; }
+}
+@media (max-width: 860px) { .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "filters" "filter-notes" "report" "field-notes"; } }
+
+.panel { grid-area: filters; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; display: grid; gap: 14px; }
+.notes-filters { grid-area: filter-notes; }
+.notes-fields { grid-area: field-notes; }
+.notes { background: var(--note); border: 1px solid var(--note-rule); border-radius: 6px; padding: 12px 14px; font-size: 12px; line-height: 1.4; }
+.notes summary { font: 600 14px/1.25 var(--font-display); cursor: pointer; }
+.notes summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.notes dl { margin: 8px 0 0; display: grid; gap: 5px; }
+.notes dt { font-weight: 600; }
+.notes dd { margin: 0; }
+.panel h1 { font: 600 17px/1.25 var(--font-display); margin: 0; text-wrap: balance; }
+.panel .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+fieldset { border: 0; border-top: 1px solid var(--rule); margin: 0; padding: 12px 0 0; display: grid; gap: 8px; min-width: 0; }
+legend { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0; }
+label.field { display: grid; gap: 3px; font-size: 12.5px; }
+select {
+  font: inherit; font-size: 13px; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--rule); border-radius: 4px; padding: 5px 7px; width: 100%; min-width: 0;
+}
+.choice { display: flex; gap: 7px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.choice input { margin-top: 3px; accent-color: var(--accent); }
+.choice small { display: block; color: var(--muted); font-size: 11.5px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+button {
+  font: 500 13px var(--font-body); border-radius: 4px; padding: 7px 12px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--paper);
+}
+button.secondary { background: transparent; color: var(--accent); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.right { grid-area: report; display: grid; gap: 14px; min-width: 0; }
+.notice { background: var(--warn-soft); color: var(--ink); border-left: 3px solid var(--warn); padding: 9px 12px; border-radius: 4px; font-size: 12.5px; }
+.notice[hidden] { display: none; }
+
+/* Headline tiles: one row per source system shown */
+.tiles { display: grid; gap: 10px; }
+.tilerow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .tilerow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px; min-width: 0; }
+.tile .k { font-size: 12px; color: var(--muted); }
+.tile .v { font: 600 20px/1.25 var(--font-data); font-variant-numeric: tabular-nums; margin-top: 2px; overflow-wrap: anywhere; }
+.tile .v.neg { color: var(--neg); }
+.tile .s { font-size: 11.5px; color: var(--muted); }
+
+.page { background: var(--paper); border: 1px solid var(--rule); border-radius: 2px; padding: 28px 32px 36px; min-width: 0; }
+@media (max-width: 560px) { .page { padding: 18px 14px 24px; } }
+.rhead { display: grid; grid-template-columns: 110px 1fr 110px; align-items: start; gap: 8px; }
+.rhead .stamp { font: 12px var(--font-data); color: var(--muted); }
+.rhead .titles { text-align: center; }
+.rhead h2 { font: 700 20px/1.2 var(--font-display); margin: 0 0 4px; }
+.rhead p { margin: 0; font-size: 13.5px; }
+@media (max-width: 560px) { .rhead { grid-template-columns: 1fr; } .rhead .stamp { text-align: center; } }
+h3.section { font: 700 15px var(--font-display); margin: 26px 0 0; padding-top: 14px; border-top: 1px dashed var(--rule); }
+h3.section:first-of-type { border-top: 0; padding-top: 0; }
+h3.section small { font: 400 12.5px var(--font-body); color: var(--muted); margin-left: 8px; }
+.tablewrap { overflow-x: auto; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { font-weight: 500; font-size: 12.5px; color: var(--muted); text-align: left; padding: 6px 8px; border-bottom: 1.5px solid var(--ink); white-space: nowrap; }
+td { padding: 3px 8px; font-size: 13px; vertical-align: top; }
+th.n, td.n { text-align: right; font-family: var(--font-data); font-size: 12.5px; white-space: nowrap; }
+td.neg { color: var(--neg); }
+td.code { font-family: var(--font-data); font-size: 12.5px; white-space: nowrap; }
+td.miss { color: var(--muted); font-style: italic; }
+tr.group td { font-weight: 600; padding-top: 14px; }
+tr.item td:first-child { padding-left: 26px; }
+tr.total td { font-weight: 600; padding-top: 6px; padding-bottom: 4px; }
+tr.total td.n { border-top: 1px solid var(--rule); }
+tr.grand td { font-weight: 700; border-top: 1.5px solid var(--ink); padding-top: 8px; }
+.empty { padding: 30px 0; text-align: center; color: var(--muted); }
+.foot { margin-top: 22px; font-size: 11.5px; color: var(--muted); display: grid; gap: 4px; }
+
+/* Open Receivables additions */
+.muted { color: var(--muted); font-weight: 400; margin-left: 6px; }
+td.late { color: var(--neg); }
+table.summary td { white-space: nowrap; }
+th.blank { border-bottom: 0; }
+th.netamt { text-align: center; border-bottom: 1.5px solid var(--ink); letter-spacing: .04em; color: var(--ink); }
+tr.parent td { font: 700 14px var(--font-display); padding-top: 18px; border-bottom: 1px solid var(--rule); }
+tr.due td { font-weight: 600; padding-bottom: 6px; }
+tr.ptotal td { border-bottom: 1px dashed var(--rule); }
+tr.pctrow td { font-weight: 600; color: var(--muted); }
+table.netbox { width: auto; min-width: 320px; margin-top: 16px; }
+table.netbox td { font-weight: 600; padding: 4px 8px; }
+table.netbox td.n { padding-left: 32px; }
+
+.about { background: var(--note); border: 1px solid var(--note-rule); border-radius: 6px; padding: 12px 16px; font-size: 12.5px; line-height: 1.45; min-width: 0; }
+.about h2 { margin: 0 0 8px; font: 600 14px/1.25 var(--font-display); }
+.about dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; }
+.about dt { font-weight: 600; }
+.about dd { margin: 0; }
+table.assume { width: 100%; margin-top: 8px; font-size: 12px; }
+table.assume th, table.assume td { text-align: left; vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--note-rule); white-space: normal; font-family: var(--font-body); font-size: 12px; }
+pre.sql { margin: 0; font: 11.5px/1.4 var(--font-data); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--paper); border: 1px solid var(--note-rule); border-radius: 4px; padding: 8px 10px; }
+table.assume { table-layout: fixed; }
+table.assume th:nth-child(1) { width: 24%; }
+table.assume th:nth-child(2), table.assume th:nth-child(3) { width: 38%; }
+table.assume td { overflow-wrap: anywhere; }
+table.assume button { padding: 2px 8px; font-size: 12px; }
+@media (max-width: 640px) { .about dl { grid-template-columns: minmax(0, 1fr); } .about dd { margin-bottom: 4px; } }
+table.totals { width: auto; min-width: 560px; margin-top: 18px; }
+table.totals caption { text-align: left; font-size: 12.5px; padding-bottom: 4px; }
+table.totals tr.sep td { border-top: 1px solid var(--rule); font-weight: 600; }
+
+@media print {
+  body { background: #fff; color: #000; padding: 0; }
+  .panel, .notes, .notice { display: none !important; }
+  .app { display: block; max-width: none; }
+  .page { border: 0; padding: 0; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <form class="panel" id="selections" autocomplete="off">
+    <div>
+      <h1>Open Receivables Aging</h1>
+      <div class="sub">BO / Accounting / Reports / Open Receivables · DatawarehouseNCM</div>
+    </div>
+
+    <fieldset>
+      <legend>Report form</legend>
+      <label class="choice"><input type="radio" name="form" value="detail" checked>
+        <span>Full Client Detail<small>Every open invoice, grouped by client, aged from the due date</small></span></label>
+      <label class="choice"><input type="radio" name="form" value="summary">
+        <span>Client Summary<small>One line per client with Ops Manager, DCR and aging totals</small></span></label>
+      <label class="choice"><input type="radio" name="form" value="totals">
+        <span>Company Totals Only<small>The detail layout without invoice lines: client totals, then report totals</small></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Filters</legend>
+      <label class="field">Source system <select id="f-src" hidden></select></label>
+      <label class="field">Corporate client <select id="f-client"></select></label>
+      <label class="field">Aging bucket <select id="f-bucket"></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Options</legend>
+      <label class="choice"><input type="checkbox" id="f-rollup">
+        <span>Parent Company Rollup<small>Group clients under their parent company, with a total per parent</small></span></label>
+    </fieldset>
+
+    <div class="actions">
+      <button type="button" id="b-export">Export to Excel (CSV)</button>
+      <button type="button" class="secondary" id="b-reset">Reset</button>
+    </div>
+  </form>
+
+  <aside class="notes notes-filters" aria-label="Notes on the filters">
+    <details>
+    <summary>Filter notes</summary>
+    <dl>
+      <dt>Report form</dt><dd>Full Client Detail, Client Summary or Company Totals Only.</dd>
+      <dt>Corporate client</dt><dd>One client instead of all.</dd>
+      <dt>Aging bucket</dt><dd>Current, 1-30, 31-60, 61-90 or Over 90 days past the due date.</dd>
+      <dt>Parent Company Rollup</dt><dd>Groups clients under their parent, with a total per parent.</dd>
+      <dt>As-of date</dt><dd>Not a selection: one snapshot, 08/25/2026.</dd>
+    </dl>
+    </details>
+    <details>
+    <summary>Queries used</summary>
+    <dl>
+      <dt>01 Open Receivables Detail.sql</dt>
+      <dt>02 Open Receivables Client Summary.sql</dt>
+      <dt>03 Open Receivables Company Totals.sql</dt>
+    </dl>
+    </details>
+    <details>
+    <summary>Please check these are worked out right</summary>
+    <dl>
+      <dt>1. Fees</dt><dd>Detail lines, Totals rows and the Fees row of Open Receivable Totals.</dd>
+      <dt>2. Non-Fees</dt><dd>Invoice Total minus Fees.</dd>
+      <dt>3. MGR and DCR</dt><dd>Client Summary columns.</dd>
+      <dt>4. Less Partial Payments</dt><dd>Is Invoice Total minus Open Amount the right way to get Less Partial Payments (and so NET Amount Due)? It is $0.00 here.</dd>
+      <dt>5. Parent Company Rollup</dt><dd>MERZ rolls up under DAIZ. Use the Rollup option and select MERZ: is a parent total shown like this? (Only MERZ is in this sample.)</dd>
+    </dl>
+    </details>
+  </aside>
+
+  <main class="right">
+    <div class="notice"><strong>Open Receivables report, 5 clients only (ABBE, ABIN, FRCR, KBRX, MERZ).</strong> These values were filled in by us, as below, for reference only. Please tell us where they are wrong. Nothing here is confirmed.<table class="assume"><thead><tr><th>Report</th><th>Filled with</th><th>Table and field</th></tr></thead><tbody><tr><td>Fees</td><td>Sum of Invoiced for the invoice, matched on invoice number.</td><td>DimInvoicedata: Invoiced, matched on SOPNUMBE = the invoice number</td></tr><tr><td>Non-Fees</td><td>Invoice Total minus Fees.</td><td>Calculated, no table</td></tr><tr><td>Fees and Non-Fees rows in Open Receivable Totals</td><td>Total Amt only: Fees = sum of the invoices' Fees; Non-Fees = Total Amt minus Fees. The age columns are for the amount, so they are left empty on these two rows.</td><td>Calculated from the Fees and Non-Fees columns above</td></tr><tr><td>MGR (Ops Manager)</td><td>The client's Primary Contact, shown as a first and last name.</td><td>DimCorpClient.PrimaryContact (DimCorpClient.CorpCode = the invoice's CorpCode); name from DimInitials.Initials = DimCorpClient.PrimaryContact</td></tr><tr><td>DCR</td><td>The client's Marketing CRD, shown as a first and last name.</td><td>DimCorpClient.MarketingCRD (DimCorpClient.CorpCode = the invoice's CorpCode); name from DimInitials.Initials = DimCorpClient.MarketingCRD</td></tr><tr><td>Client name with MGR and DCR</td><td>The client name with its MGR and DCR, as shown on the Client Summary.</td><td><button type="button" class="secondary" onclick="var r=this.closest('tr').nextElementSibling;r.hidden=!r.hidden;this.textContent=r.hidden?'Show query':'Hide query'">Show query</button></td></tr><tr hidden><td colspan="3"><pre class="sql">SELECT
+    RTRIM(c.CorpCode)                               AS CorpCode,
+    c.FormalName                                    AS ClientName,
+    RTRIM(c.PrimaryContact)                         AS MGR_Initials,
+    LTRIM(RTRIM(mg.FirstName + &#x27; &#x27; + mg.LastName))  AS MGR,
+    RTRIM(c.MarketingCRD)                           AS DCR_Initials,
+    LTRIM(RTRIM(dc.FirstName + &#x27; &#x27; + dc.LastName))  AS DCR
+FROM dbo.DimCorpClient c
+LEFT JOIN dbo.DimInitials mg ON mg.Initials = c.PrimaryContact
+LEFT JOIN dbo.DimInitials dc ON dc.Initials = c.MarketingCRD
+WHERE RTRIM(c.CorpCode) IN (SELECT RTRIM(CorpCode) FROM dbo.FactOpenReceivable)
+ORDER BY c.FormalName;</pre></td></tr><tr><td>Less Partial Payments (and Less Partial Payment Total per client)</td><td>For each invoice, Invoice Total minus Open Amount. Added up for each client and for the whole report.</td><td>FactOpenReceivable: OriginalAmount (Invoice Total) - OpenAmount</td></tr><tr><td>NET Amount Due (and Client Total Due / Customer Total)</td><td>Total Invoice Amt minus Less Partial Payments. It equals the sum of the open amounts.</td><td>Calculated: sum of OriginalAmount - Less Partial Payments (= sum of FactOpenReceivable.OpenAmount)</td></tr></tbody></table>The numbers behind the rest of the report come from FactOpenReceivable (client and parent names from DimCorpClient).</div>
+    <div class="notice" id="notice" hidden></div>
+    <div class="tiles" id="tiles"></div>
+    <section class="page" id="page" aria-live="polite"></section>
+  </main>
+
+  <aside class="notes notes-fields" aria-label="Notes on the fields and values">
+    <details>
+    <summary>Field and value notes</summary>
+    <dl>
+      <dt>Invoice Total</dt><dd>OriginalAmount. Credit memos are negative.</dd>
+      <dt>Fees / Non-Fees</dt><dd>Our guess (see the table at the top).</dd>
+      <dt>Current ... &gt;150</dt><dd>The open amount in one column by days past due. The warehouse has one Over-90 amount; we split it at 120 and 150 days.</dd>
+      <dt>&gt;30++</dt><dd>Client Summary: everything past 30 days.</dd>
+      <dt>Customer Total / NET</dt><dd>Total Invoice Amt less partial payments (Invoice Total - Open Amount, $0.00 here).</dd>
+      <dt>MGR / DCR</dt><dd>Our guess (see the table at the top).</dd>
+    </dl>
+    </details>
+  </aside>
+</div>
+
+<script>
+const DATA = {"builtAt":"12/11/2026 05:34 PM","sources":["NCM"],"asOf":{"NCM":"2026-08-25"},"buckets":["Current","1-30","31-60","61-90","Over 90"],"rows":[["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240173","1BB2240173","Joe","I0357573","2026-02-24","2026-04-25",1,1119.72,0.0,1119.72,122,"Over 90",0.0,0.0,0.0,0.0,0.0,1119.72,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE260053","1BB2260053","Joe","I0358180","2026-03-24","2026-05-23",1,9338.47,1000.0,9338.47,94,"Over 90",0.0,0.0,0.0,0.0,9338.47,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240173","1BB2240173","Joe","I0358869","2026-04-24","2026-06-23",1,34.28,0.0,34.28,63,"61-90",0.0,0.0,0.0,34.28,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240173","1BB2240173","Joe","I0359510","2026-05-22","2026-07-21",1,1181.92,250.0,1181.92,35,"31-60",0.0,0.0,1181.92,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240176","1BB2240176","Joe","I0359511","2026-05-22","2026-07-21",1,105.94,0.0,105.94,35,"31-60",0.0,0.0,105.94,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE260053","1BB2260053","Joe","I0359512","2026-05-22","2026-07-21",1,5432.72,0.0,5432.72,35,"31-60",0.0,0.0,5432.72,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE250209","1BB2250209","Joe","I0359513","2026-05-22","2026-07-21",1,24264.22,0.0,24264.22,35,"31-60",0.0,0.0,24264.22,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240141","1BB2240141","Joe","I0359514","2026-05-22","2026-07-21",1,5242.34,0.0,5242.34,35,"31-60",0.0,0.0,5242.34,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE250238","1BB2250238","Joe","I0359515","2026-05-22","2026-07-21",1,8126.48,0.0,8126.48,35,"31-60",0.0,0.0,8126.48,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240161","1BB2240161","Joe","I0359516","2026-05-22","2026-07-21",1,223.9,0.0,223.9,35,"31-60",0.0,0.0,223.9,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE230102","1BB2230102","Joe","I0359517","2026-05-22","2026-07-21",1,394957.41,18700.0,394957.41,35,"31-60",0.0,0.0,394957.41,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE260053","1BB2260053","Joe","I0360517","2026-06-24","2026-08-23",1,5795.49,0.0,5795.49,2,"1-30",0.0,5795.49,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240161","1BB2240161","Joe","I0360518","2026-06-24","2026-08-23",1,259.79,0.0,259.79,2,"1-30",0.0,259.79,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240065","1BB2240065","Joe","I0360519","2026-06-24","2026-08-23",1,466227.07,17100.0,466227.07,2,"1-30",0.0,466227.07,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE260141","1BB2260141","Joe","I0360520","2026-06-24","2026-08-23",1,8523.49,0.0,8523.49,2,"1-30",0.0,8523.49,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240173","1BB2240173","Joe","I0360521","2026-06-24","2026-08-23",1,982.17,0.0,982.17,2,"1-30",0.0,982.17,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240176","1BB2240176","Joe","I0360522","2026-06-24","2026-08-23",1,137.32,0.0,137.32,2,"1-30",0.0,137.32,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE250209","1BB2250209","Joe","I0360523","2026-06-24","2026-08-23",1,17265.56,500.0,17265.56,2,"1-30",0.0,17265.56,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240141","1BB2240141","Joe","I0360524","2026-06-24","2026-08-23",1,5629.0,0.0,5629.0,2,"1-30",0.0,5629.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE250205","1BB2250205","Joe","I0360525","2026-06-24","2026-08-23",1,8161.64,0.0,8161.64,2,"1-30",0.0,8161.64,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE250209","1BB2250209","Joe","I0361444","2026-07-23","2026-09-21",1,24297.84,0.0,24297.84,-27,"Current",24297.84,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240141","1BB2240141","Joe","I0361445","2026-07-23","2026-09-21",1,5257.87,0.0,5257.87,-27,"Current",5257.87,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE250205","1BB2250205","Joe","I0361446","2026-07-23","2026-09-21",1,8148.27,0.0,8148.27,-27,"Current",8148.27,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240161","1BB2240161","Joe","I0361447","2026-07-23","2026-09-21",1,44.86,0.0,44.86,-27,"Current",44.86,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE240173","1BB2240173","Joe","I0361448","2026-07-23","2026-09-21",1,1149.87,0.0,1149.87,-27,"Current",1149.87,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE250234","1BB2250234","Joe","I0361449","2026-07-23","2026-09-21",1,6.01,0.0,6.01,-27,"Current",6.01,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE230102","1BB2230102","Joe","I0361450","2026-07-23","2026-09-21",1,940646.96,20900.0,940646.96,-27,"Current",940646.96,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE260141","1BB2260141","Joe","I0361451","2026-07-23","2026-09-21",1,2833.27,0.0,2833.27,-27,"Current",2833.27,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABBE","Company ABBE","ABBE","Company ABBE","JAD","Jennifer DeBellis","SA","Saima Azeem","ABBE260053","1BB2260053","Joe","I0361452","2026-07-23","2026-09-21",1,5674.8,0.0,5674.8,-27,"Current",5674.8,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABIN","Company ABIN","ABIN","Company ABIN","JAD","Jennifer DeBellis","SA","Saima Azeem","ABIN250164","1B3N250164","Joe","I0360515","2026-06-24","2026-09-22",1,56904.06,0.0,56904.06,-28,"Current",56904.06,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABIN","Company ABIN","ABIN","Company ABIN","JAD","Jennifer DeBellis","SA","Saima Azeem","ABIN240171","1B3N240171","Joe","I0360516","2026-06-24","2026-08-08",1,573831.48,48750.0,573831.48,17,"1-30",0.0,573831.48,0.0,0.0,0.0,0.0,0.0],["NCM","ABIN","Company ABIN","ABIN","Company ABIN","JAD","Jennifer DeBellis","SA","Saima Azeem","ABIN250253","1B3N250253","Joe","I0361439","2026-07-23","2026-10-21",1,84612.16,0.0,84612.16,-57,"Current",84612.16,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","ABIN","Company ABIN","ABIN","Company ABIN","JAD","Jennifer DeBellis","SA","Saima Azeem","ABIN240171","1B3N240171","Joe","I0361440","2026-07-23","2026-09-06",1,465940.3,22850.0,465940.3,-12,"Current",465940.3,0.0,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260012","FRCR260012","Joe","I0359102","2026-05-01","2026-05-31",1,181.28,0.0,181.28,86,"61-90",0.0,0.0,0.0,181.28,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260002","FRCR260002","Joe","I0360172","2026-06-05","2026-07-05",1,210776.34,0.0,210776.34,51,"31-60",0.0,0.0,210776.34,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260002","FRCR260002","Joe","I0360842","2026-07-06","2026-08-05",1,134412.01,0.0,134412.01,20,"1-30",0.0,134412.01,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260036","FRCR260036","Joe","I0361173","2026-07-10","2026-08-09",1,9200.66,0.0,9200.66,16,"1-30",0.0,9200.66,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260074","FRCR260074","Joe","I0361302","2026-07-17","2026-08-16",1,12580.73,0.0,12580.73,9,"1-30",0.0,12580.73,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260009","FRCR260009","Joe","I0361303","2026-07-17","2026-08-16",1,3519.21,0.0,3519.21,9,"1-30",0.0,3519.21,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR250086","FRCR250086","Joe","I0361304","2026-07-17","2026-08-16",1,22453.37,0.0,22453.37,9,"1-30",0.0,22453.37,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260074","FRCR260074","Joe","I0361305","2026-07-17","2026-08-16",1,350.0,350.0,350.0,9,"1-30",0.0,350.0,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260075","FRCR260075","Joe","I0361306","2026-07-17","2026-08-16",1,350.0,350.0,350.0,9,"1-30",0.0,350.0,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260073","FRCR260073","Joe","I0361307","2026-07-17","2026-08-16",1,1000.0,1000.0,1000.0,9,"1-30",0.0,1000.0,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260012","FRCR260012","Joe","I0361454","2026-07-24","2026-08-23",1,6392.88,0.0,6392.88,2,"1-30",0.0,6392.88,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260013","FRCR260013","Joe","I0361455","2026-07-24","2026-08-23",1,5460.04,0.0,5460.04,2,"1-30",0.0,5460.04,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260018","FRCR260018","Joe","I0361456","2026-07-24","2026-08-23",1,44380.1,0.0,44380.1,2,"1-30",0.0,44380.1,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260036","FRCR260036","Joe","I0361457","2026-07-24","2026-08-23",1,2145.13,0.0,2145.13,2,"1-30",0.0,2145.13,0.0,0.0,0.0,0.0,0.0],["NCM","FRCR","Company FRCR","FRCR","Company FRCR","JAD","Jennifer DeBellis","SA","Saima Azeem","FRCR260071","FRCR260071","Joe","I0361458","2026-07-24","2026-08-23",1,7048.03,0.0,7048.03,2,"1-30",0.0,7048.03,0.0,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260030","KBRX260030","Joe","I0361191","2026-07-13","2026-07-20",1,2711.7,0.0,2711.7,36,"31-60",0.0,0.0,2711.7,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260038","KBRX260038","Joe","I0361192","2026-07-13","2026-07-20",1,858.98,0.0,858.98,36,"31-60",0.0,0.0,858.98,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260025","KBRX260025","Joe","I0361193","2026-07-13","2026-07-20",1,3587.62,0.0,3587.62,36,"31-60",0.0,0.0,3587.62,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260035","KBRX260035","Joe","I0361194","2026-07-13","2026-07-20",1,2460.29,0.0,2460.29,36,"31-60",0.0,0.0,2460.29,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260052","KBRX260052","Joe","I0361195","2026-07-13","2026-07-20",1,550.0,550.0,550.0,36,"31-60",0.0,0.0,550.0,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260029","KBRX260029","Joe","I0361196","2026-07-13","2026-07-20",1,951.97,0.0,951.97,36,"31-60",0.0,0.0,951.97,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260053","KBRX260053","Joe","I0361197","2026-07-13","2026-07-20",1,550.0,550.0,550.0,36,"31-60",0.0,0.0,550.0,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260019","KBRX260019","Joe","I0361324","2026-07-20","2026-07-27",1,3611.16,0.0,3611.16,29,"1-30",0.0,3611.16,0.0,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260043","KBRX260043","Joe","I0361325","2026-07-20","2026-07-27",1,5276.25,0.0,5276.25,29,"1-30",0.0,5276.25,0.0,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260025","KBRX260025","Joe","I0361326","2026-07-20","2026-07-27",1,1241.78,0.0,1241.78,29,"1-30",0.0,1241.78,0.0,0.0,0.0,0.0,0.0],["NCM","KBRX","Company KBRX","KBRX","Company KBRX","JAD","Jennifer DeBellis","SA","Saima Azeem","KBRX260054","KBRX260054","Joe","I0361327","2026-07-20","2026-07-27",1,550.0,550.0,550.0,29,"1-30",0.0,550.0,0.0,0.0,0.0,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ250024","M2RZ250024","Joe","I0358768","2026-04-17","2026-05-17",1,36987.19,0.0,36987.19,100,"Over 90",0.0,0.0,0.0,0.0,36987.19,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ260022","M2RZ260022","Joe","I0358771","2026-04-17","2026-05-17",1,5500.0,5500.0,5500.0,100,"Over 90",0.0,0.0,0.0,0.0,5500.0,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ250011","M2RZ250011","Joe","I0360417","2026-06-19","2026-07-19",1,130350.9,0.0,130350.9,37,"31-60",0.0,0.0,130350.9,0.0,0.0,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ250011","M2RZ250011","Joe","I0360419","2026-06-19","2026-07-19",1,13750.0,8950.0,13750.0,37,"31-60",0.0,0.0,13750.0,0.0,0.0,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ250024","M2RZ250024","Joe","I0360446","2026-06-24","2026-07-24",1,181450.24,0.0,181450.24,32,"31-60",0.0,0.0,181450.24,0.0,0.0,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ260007","M2RZ260007","Joe","I0360447","2026-06-24","2026-07-24",1,12500.0,12500.0,12500.0,32,"31-60",0.0,0.0,12500.0,0.0,0.0,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ260014","M2RZ260014","Joe","I0352726","2026-07-17","2026-08-16",1,1200.0,0.0,1200.0,9,"1-30",0.0,1200.0,0.0,0.0,0.0,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ250030","M2RZ250030","Joe","I0361312","2026-07-17","2026-08-16",1,194413.48,0.0,194413.48,9,"1-30",0.0,194413.48,0.0,0.0,0.0,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ250024","M2RZ250024","Joe","I0361313","2026-07-17","2026-08-16",1,53406.48,0.0,53406.48,9,"1-30",0.0,53406.48,0.0,0.0,0.0,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ260010","M2RZ260010","Joe","I0361315","2026-07-17","2026-08-16",1,4550.0,2150.0,4550.0,9,"1-30",0.0,4550.0,0.0,0.0,0.0,0.0,0.0],["NCM","MERZ","Company MERZ","DAIZ","Company DAIZ","JAD","Jennifer DeBellis","SP2","Scott Padgett","MERZ260080","M2RZ260080","Joe","I0361316","2026-07-17","2026-08-16",1,1050.0,1050.0,1050.0,9,"1-30",0.0,1050.0,0.0,0.0,0.0,0.0,0.0]]};
+// DATA.rows: [0 source, 1 corp, 2 name, 3 parent, 4 parentName, 5 mgrInit, 6 mgr, 7 dcrInit, 8 dcr, 9 teFile, 10 last, 11 first,
+//   12 invoiceNo, 13 invDate, 14 dueDate, 15 docType, 16 invoiceTotal, 17 fees (null = n/a), 18 net (open), 19 daysPastDue, 20 bucket,
+//   21 current, 22 1-30, 23 31-60, 24 61-90, 25 91-120, 26 121-150, 27 over150]
+const SOURCES = DATA.sources;                 // SELECT DISTINCT SourceSystem
+const SRC_LABEL = { NCM: 'NCM', SERVICE_ENGINE: 'Service Engine' };
+const ALL = '__all__';
+const NO_NAME = '(no name in client list)', NO_PARENT = '(No parent)';
+const AGE = ['cur', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'];
+const SUMK = ['cur', 'b1', 'b2', 'b3', 'b4', 'b56'];   // Client Summary stops at >120
+const AGE_HEAD = ['Current', '< 30', '> 30', '> 60', '> 90', '> 120', '> 150'];
+const SUM_HEAD = ['CURRENT', '<30', '>30', '>60 DAYS', '>90 DAYS', '>120 DAYS'];
+
+const $ = id => document.getElementById(id);
+const round2 = n => Math.round(n * 100) / 100;
+const fmtN = n => (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtM = n => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtD = iso => iso ? iso.slice(5, 7) + '/' + iso.slice(8, 10) + '/' + iso.slice(2, 4) : '';
+const fmtD4 = iso => iso ? iso.slice(5, 7) + '/' + iso.slice(8, 10) + '/' + iso.slice(0, 4) : '';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const uniq = list => [...new Set(list)].sort((a, b) => a.localeCompare(b));
+const num = (n, cls = '', tip = '') => n === null ? `<td class="n miss">n/a</td>` : `<td class="n${n < 0 ? ' neg' : ''}${cls}"${tip ? ` title="${esc(tip)}"` : ''}>${fmtN(n)}</td>`;
+// Hover text for every calculated value.
+const AGETIP = {
+  cur: 'Current: open amount not yet due (days past due 0 or less)', b1: '< 30: open amount 1-30 days past due',
+  b2: '> 30: open amount 31-60 days past due', b3: '> 60: open amount 61-90 days past due',
+  b4: '> 90: 91-120 days past due (taken from the warehouse Over-90 amount)', b5: '> 120: 121-150 days past due (taken from the warehouse Over-90 amount)',
+  b6: '> 150: over 150 days past due (taken from the warehouse Over-90 amount)', b56: '> 120: everything over 120 days past due (> 120 + > 150 columns)' };
+const ROWTIP = {
+  'Total Invoice Amt': 'Sum of the Invoice Total of the invoices above',
+  'Less Partial Payment Total': 'Sum of (Invoice Total - Open Amount) of the invoices: what has already been paid',
+  'Customer Total': 'Total Invoice Amt - Less Partial Payment = sum of the open amounts',
+  'Client Total Due': 'Total Invoice Amt - Less Partial Payment = sum of the open amounts' };
+const ageTip = (c, k) => AGETIP[k] + (c[k] !== 0 ? `; this invoice is ${c.dpd} days past due, so its open amount ${fmtN(c.net)} sits here` : '');
+const AGE_SUMTIP = k => 'Sum of the ' + AGETIP[k].split(':')[0] + ' column of the lines above (' + AGETIP[k].split(': ')[1] + ')';
+const amtCellsOf = t => num(t.total, '', 'Sum of Invoice Total of the lines') + num(t.fees, '', 'Sum of Fees of the lines')
+  + num(t.nonFees, '', 'Total - Fees (' + fmtN(t.total) + ' - ' + (t.fees === null ? 'n/a' : fmtN(t.fees)) + ')') + AGE.map(k => num(t[k], '', AGE_SUMTIP(k))).join('');
+const srcName = s => SRC_LABEL[s] || s;
+const pct = (a, t) => t ? (a / t * 100).toFixed(2) + '%' : '0.00%';
+
+const inv = DATA.rows.map(r => ({
+  src: r[0], corp: r[1], name: r[2], parent: r[3] || NO_PARENT, parentName: r[4],
+  mgrI: r[5], mgr: r[6], dcrI: r[7], dcr: r[8], te: r[9], last: r[10], first: r[11],
+  no: r[12], date: r[13], due: r[14], cm: r[15] === 7, total: r[16], fees: r[17],
+  nonFees: r[17] === null ? null : round2(r[16] - r[17]), net: r[18], dpd: r[19], bucket: r[20],
+  cur: r[21], b1: r[22], b2: r[23], b3: r[24], b4: r[25], b5: r[26], b6: r[27], b56: round2(r[26] + r[27]),
+}));
+const clientLabel = c => c.name || NO_NAME;
+const sortName = c => (c.name ? '0' + c.name : '1' + c.corp).toLowerCase();   // clients with no name go last
+
+function fillSelect(el, label, values, keep, labelOf = v => v) {
+  const prev = keep ? el.value : ALL;
+  el.innerHTML = `<option value="${ALL}">(All ${label})</option>` + values.map(v => `<option value="${esc(v)}">${esc(labelOf(v))}</option>`).join('');
+  el.value = values.includes(prev) ? prev : ALL;
+}
+// Every list follows the source system and offers only values that have open invoices.
+function refreshLists(keep) {
+  const src = ALL;   // DatawarehouseNCM has one source
+  const pool = inv.filter(c => src === ALL || c.src === src);
+  const nameOf = new Map(pool.map(c => [c.corp, c.name]));
+  fillSelect($('f-client'), 'Clients', uniq(pool.map(c => c.corp)), keep, v => nameOf.get(v) ? `${v} – ${nameOf.get(v)}` : v);
+  const bk = new Set(pool.map(c => c.bucket));
+  fillSelect($('f-bucket'), 'Buckets', DATA.buckets.filter(b => bk.has(b)), keep);
+}
+function initSelects() { refreshLists(false); }
+
+function readState() {
+  return {
+    form: document.querySelector('input[name="form"]:checked').value,
+    src: ALL, client: $('f-client').value, parent: ALL, sp: ALL,
+    dcr: ALL, mgr: ALL, bucket: $('f-bucket').value, rollup: $('f-rollup').checked,
+  };
+}
+function compute(st) {
+  return inv.filter(c =>
+    (st.src === ALL || c.src === st.src) &&
+    (st.client === ALL || c.corp === st.client) &&
+    (st.parent === ALL || c.parent === st.parent) &&
+        (st.dcr === ALL || c.dcrI === st.dcr) &&
+    (st.mgr === ALL || c.mgrI === st.mgr) &&
+    (st.bucket === ALL || c.bucket === st.bucket));
+}
+function sums(list) {
+  const t = { n: list.length, total: 0, fees: 0, nonFees: 0, net: 0, cur: 0, b1: 0, b2: 0, b3: 0, b4: 0, b5: 0, b6: 0, b56: 0, feesNA: false, fb: {} };
+  for (const k of AGE) t.fb[k] = 0;
+  for (const c of list) {
+    for (const k of ['total', 'net', 'b56', ...AGE]) t[k] += c[k];
+    if (c.fees === null) t.feesNA = true; else {
+      t.fees += c.fees; t.nonFees += c.nonFees;
+      const k = AGE.find(a => c[a] !== 0);       // an invoice sits in one age column; its fees go there
+      if (k) t.fb[k] += c.fees;
+    }
+  }
+  for (const k of ['total', 'fees', 'nonFees', 'net', 'b56', ...AGE]) t[k] = round2(t[k]);
+  for (const k of AGE) t.fb[k] = round2(t.fb[k]);
+  t.over30 = round2(t.b2 + t.b3 + t.b4 + t.b5 + t.b6);
+  t.partial = round2(t.total - t.net);
+  if (t.feesNA) { t.fees = null; t.nonFees = null; }
+  return t;
+}
+// Group invoices into clients (or parents), sorted by name like the legacy report.
+function groupBy(list, keyOf) {
+  const m = new Map();
+  for (const c of list) { const k = keyOf(c); if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
+  return m;
+}
+function clientsOf(list) {
+  const g = groupBy(list, c => c.corp);
+  return [...g.values()].sort((a, b) => sortName(a[0]).localeCompare(sortName(b[0])) || a[0].corp.localeCompare(b[0].corp));
+}
+function parentsOf(list) {
+  const g = groupBy(list, c => c.parent);
+  return [...g.keys()].sort((a, b) => (a === NO_PARENT) - (b === NO_PARENT) || a.localeCompare(b)).map(p => [p, g.get(p)]);
+}
+const byDate = (a, b) => a.date.localeCompare(b.date) || a.no.localeCompare(b.no, undefined, { numeric: true });
+
+function renderTiles(st, list) {
+  const srcs = SOURCES.filter(s => st.src === ALL || s === st.src);
+  $('tiles').innerHTML = srcs.map(s => {
+    const part = list.filter(c => c.src === s), t = sums(part);
+    const tile = (k, v, sub, neg, tip = '') => `<div class="tile"${tip ? ` title="${esc(tip)}"` : ''}><div class="k">${k}</div><div class="v${neg ? ' neg' : ''}">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+    return `<div class="tilerow" aria-label="${esc(srcName(s))} totals">
+      ${tile('Open invoices', t.n, `${esc(srcName(s))} · as of ${fmtD4(DATA.asOf[s])}`)}
+      ${tile('NET Amount Due', fmtM(t.net), '', false, 'Sum of the open amounts (Invoice Total - partial payments)')}
+      ${tile('Current', fmtM(t.cur), pct(t.cur, t.net) + ' of due', false, 'Open amounts not yet due; share = Current / NET Amount Due')}
+      ${tile('Over 30 days', fmtM(t.over30), pct(t.over30, t.net) + ' of due', t.over30 > 0, 'Open amounts more than 30 days past due (> 30 + > 60 + > 90 + > 120 + > 150); share = Over 30 / NET Amount Due')}</div>`;
+  }).join('');
+}
+
+const csvNum = v => v === null ? 'n/a' : v.toFixed(2);
+
+function totalsBlock(s, t) {
+  const asOf = DATA.asOf[s];
+  const cells = (o, tip) => AGE.map(k => `<td class="n" title="${esc(tip + ' (' + AGETIP[k].split(': ')[0] + ' column)')}">${fmtN(o[k])}</td>`).join('');
+  const money = (o, tip) => AGE.map(k => `<td class="n" title="${esc(tip + ' (' + AGETIP[k].split(': ')[0] + ' column)')}">${fmtM(o[k])}</td>`).join('');
+  const nf = {}; for (const k of AGE) nf[k] = round2(t[k] - t.fb[k]);
+  return `<table class="totals"><caption>Open Receivable Totals for ${fmtD4(asOf)}</caption>
+    <thead><tr><th></th><th class="n">Total Amt</th>${AGE_HEAD.map(x => `<th class="n">${esc(x)}</th>`).join('')}</tr></thead><tbody>
+    <tr><td>Fees</td><td class="n" title="Sum of the Fees of all invoices">${fmtN(t.fees)}</td><td colspan="${AGE.length}"></td></tr>
+    <tr><td>Non-Fees</td><td class="n" title="Total Amt - Fees">${fmtN(round2(t.net - t.fees))}</td><td colspan="${AGE.length}"></td></tr>
+    <tr class="sep"><td>Total</td><td class="n" title="Sum of the open amounts of all invoices">${fmtM(t.net)}</td>${money(t, 'Total: sum of the open amounts in this column')}</tr>
+    <tr><td>Partial Pmt</td><td class="n" title="Sum of (Invoice Total - Open Amount): what has already been paid">${fmtM(t.partial)}</td><td colspan="${AGE.length}"></td></tr>
+    <tr class="sep"><td>Cust. Total</td><td class="n" title="Total - Partial Pmt = sum of the open amounts">${fmtM(t.net)}</td><td colspan="${AGE.length}"></td></tr></tbody></table>`;
+}
+
+function detailSection(s, part, st, rows) {
+  const rollup = st.rollup;
+  const head = ['Date', 'Invoice #', 'Invoice Total', 'Fees', 'Non-Fees', ...AGE_HEAD];
+  const nTxt = 2, nNum = 3 + AGE.length, cols = head.length;
+  let h = `<div class="tablewrap"><table><thead>
+    <tr><th class="blank" colspan="${nTxt + 3}"></th><th class="n netamt" colspan="${AGE.length}">NET AMOUNT</th></tr>
+    <tr>${head.map((x, i) => `<th${i >= nTxt && i < nTxt + nNum ? ' class="n"' : ''}>${esc(x)}</th>`).join('')}</tr></thead><tbody>`;
+  const amtCells = amtCellsOf;
+  const asOf = DATA.asOf[s];
+  const sumRow = (label, val, cls) => `<tr class="${cls}"><td colspan="${nTxt}">${label}</td><td class="n" title="${esc(ROWTIP[label] || '')}">${fmtM(val)}</td><td colspan="${cols - nTxt - 1}"></td></tr>`;
+  const clientBlock = (cl, indent) => {
+    const c0 = cl[0];
+    h += `<tr class="group${indent ? ' item' : ''}"><td colspan="${cols}"><span class="code">${esc(c0.corp)}</span> ${c0.name ? esc(c0.name) : `<span class="miss">${NO_NAME}</span>`}</td></tr>`;
+    for (const c of [...cl].sort(byDate)) {
+      h += `<tr class="item"><td class="code">${fmtD(c.date)}</td><td class="code">${esc(c.no)}${c.cm ? ' <small>CM</small>' : ''}</td>${num(c.total, '', 'Invoice Total: OriginalAmount of the invoice (credit memos negative)')}${num(c.fees, '', 'Fees: sum of Invoiced in DimInvoicedata where SOPNUMBE = this invoice number')}${num(c.nonFees, '', 'Non-Fees: Invoice Total - Fees (' + fmtN(c.total) + ' - ' + (c.fees === null ? 'n/a' : fmtN(c.fees)) + ')')}${AGE.map(k => num(c[k], '', ageTip(c, k))).join('')}</tr>`;
+      rows.push([srcName(s), asOf, c.parent === NO_PARENT ? '' : c.parent, c.corp, c.name || '', c.date, c.no, c.cm ? 'Credit memo' : 'Invoice', c.last || '', c.first || '', c.te, c.due, c.dpd, c.bucket,
+        csvNum(c.total), csvNum(c.fees), csvNum(c.nonFees), csvNum(c.net), ...AGE.map(k => csvNum(c[k]))]);
+    }
+    const t = sums(cl);
+    h += `<tr class="total"><td colspan="${nTxt}">Totals</td>${amtCells(t)}</tr>`;
+    h += sumRow('Total Invoice Amt', t.total, 'due') + sumRow('Less Partial Payment Total', t.partial, 'due') + sumRow('Customer Total', t.net, 'due total');
+  };
+  if (rollup) {
+    for (const [p, kids] of parentsOf(part)) {
+      const pn = kids[0].parentName;
+      h += `<tr class="parent"><td colspan="${cols}">${esc(p)}${pn ? ' – ' + esc(pn) : ''}</td></tr>`;
+      for (const cl of clientsOf(kids)) clientBlock(cl, true);
+      const t = sums(kids);
+      h += `<tr class="total ptotal"><td colspan="${nTxt}">Total for ${esc(p)}</td>${amtCells(t)}</tr>`;
+    }
+  } else for (const cl of clientsOf(part)) clientBlock(cl, false);
+  const t = sums(part);
+  h += `</tbody></table></div>`;
+  h += `<table class="netbox"><tbody>
+    <tr><td>Report Total Invoices</td><td class="n" title="Sum of the Invoice Total of every invoice in the report">${fmtM(t.total)}</td></tr>
+    <tr><td>Less Partial Payments</td><td class="n" title="Sum of (Invoice Total - Open Amount) of every invoice: what has already been paid">${fmtM(t.partial)}</td></tr>
+    <tr class="grand"><td>NET Amount Due</td><td class="n" title="Report Total Invoices - Less Partial Payments = sum of the open amounts">${fmtM(t.net)}</td></tr></tbody></table>`;
+  h += totalsBlock(s, t);
+  rows.push([srcName(s), asOf, '', 'Less Partial Payments', '', '', '', '', '', '', '', '', '', '', '', '', '', csvNum(t.partial)]);
+  return h;
+}
+
+// Company Totals Only (DW query 03): the detail layout with no invoice lines, as on the Back Office screenshot.
+function totalsSection(s, part, st, rows) {
+  const head = ['Date', 'Invoice #', 'Name', 'Invoice Total', 'Fees', 'Non-Fees', ...AGE_HEAD];
+  const nTxt = 3, cols = head.length;
+  let h = `<div class="tablewrap"><table><thead>
+    <tr><th class="blank" colspan="${nTxt + 3}"></th><th class="n netamt" colspan="${AGE.length}">NET AMOUNT</th></tr>
+    <tr>${head.map((x, i) => `<th${i >= nTxt ? ' class="n"' : ''}>${esc(x)}</th>`).join('')}</tr></thead><tbody>`;
+  const amtCells = amtCellsOf;
+  const asOf = DATA.asOf[s];
+  const sumRow = (label, val, cls) => `<tr class="${cls}"><td colspan="${nTxt}">${label}</td><td class="n" title="${esc(ROWTIP[label] || '')}">${fmtM(val)}</td><td colspan="${cols - nTxt - 1}"></td></tr>`;
+  const clientBlock = (cl, indent) => {
+    const c0 = cl[0], t = sums(cl);
+    h += `<tr class="group${indent ? ' item' : ''}"><td colspan="${cols}"><span class="code">${esc(c0.corp)}</span> ${c0.name ? esc(c0.name) : `<span class="miss">${NO_NAME}</span>`}</td></tr>`;
+    h += `<tr class="total"><td colspan="${nTxt}">Totals</td>${amtCells(t)}</tr>`;
+    h += sumRow('Less Partial Payment Total', t.partial, 'due') + sumRow('Client Total Due', t.net, 'due total');
+    rows.push([srcName(s), asOf, c0.parent === NO_PARENT ? '' : c0.parent, c0.corp, c0.name || '', t.n, csvNum(t.total), csvNum(t.fees), csvNum(t.nonFees), csvNum(t.partial), csvNum(t.net), ...AGE.map(k => csvNum(t[k]))]);
+  };
+  if (st.rollup) {
+    for (const [p, kids] of parentsOf(part)) {
+      const pn = kids[0].parentName;
+      h += `<tr class="parent"><td colspan="${cols}">${esc(p)}${pn ? ' – ' + esc(pn) : ''}</td></tr>`;
+      for (const cl of clientsOf(kids)) clientBlock(cl, true);
+      h += `<tr class="total ptotal"><td colspan="${nTxt}">Total for ${esc(p)}</td>${amtCells(sums(kids))}</tr>`;
+    }
+  } else for (const cl of clientsOf(part)) clientBlock(cl, false);
+  const t = sums(part);
+  h += `</tbody></table></div>`;
+  h += `<table class="netbox"><tbody>
+    <tr><td>Report Total Invoices</td><td class="n" title="Sum of the Invoice Total of every invoice in the report">${fmtM(t.total)}</td></tr>
+    <tr><td>Less Partial Payments</td><td class="n" title="Sum of (Invoice Total - Open Amount) of every invoice: what has already been paid">${fmtM(t.partial)}</td></tr>
+    <tr class="grand"><td>NET Amount Due</td><td class="n" title="Report Total Invoices - Less Partial Payments = sum of the open amounts">${fmtM(t.net)}</td></tr></tbody></table>`;
+  return h;
+}
+
+function summarySection(s, part, st, rows) {
+  const head = ['Corp Code', 'Client', 'MGR', 'DCR', 'TOTAL', ...SUM_HEAD, '>30++'];
+  const nTxt = 4;
+  let h = `<div class="tablewrap"><table class="summary"><thead><tr>${head.map((x, i) => `<th${i >= nTxt ? ' class="n"' : ''}>${esc(x)}</th>`).join('')}</tr></thead><tbody>`;
+  const asOf = DATA.asOf[s];
+  // Amounts past 30 days are red, as on the legacy summary.
+  const ageCells = t => num(t.net, '', 'TOTAL: sum of the open amounts') + SUMK.map((k, i) => num(t[k], i >= 2 && t[k] > 0 ? ' late' : '', 'Sum of the open amounts: ' + AGETIP[k])).join('') + num(t.over30, t.over30 > 0 ? ' late' : '', '>30++: everything more than 30 days past due (> 30 + > 60 + > 90 + > 120 columns)');
+  const line = (cl, item) => {
+    const c = cl[0], t = sums(cl);
+    h += `<tr${item ? ' class="item"' : ''}><td class="code">${esc(c.corp)}</td>${c.name ? `<td>${esc(c.name)}</td>` : `<td class="miss">${NO_NAME}</td>`}<td>${esc(c.mgr || '')}</td><td>${esc(c.dcr || '')}</td>${ageCells(t)}</tr>`;
+    rows.push([srcName(s), asOf, c.parent === NO_PARENT ? '' : c.parent, c.corp, c.name || '', c.mgr || '', c.dcr || '', t.n, csvNum(t.net), ...SUMK.map(k => csvNum(t[k])), csvNum(t.over30)]);
+  };
+  if (st.rollup) {
+    for (const [p, kids] of parentsOf(part)) {
+      const pn = kids[0].parentName;
+      h += `<tr class="group"><td colspan="${head.length}">${esc(p)}${pn ? ' – ' + esc(pn) : ''}</td></tr>`;
+      for (const cl of clientsOf(kids)) line(cl, true);
+      h += `<tr class="total"><td colspan="${nTxt}">Total for ${esc(p)}</td>${ageCells(sums(kids))}</tr>`;
+    }
+  } else for (const cl of clientsOf(part)) line(cl, false);
+  const t = sums(part);
+  h += `<tr class="pctrow"><td colspan="${nTxt}">Aging %</td><td class="n" title="TOTAL / TOTAL">${pct(t.net, t.net)}</td>${SUMK.map(k => `<td class="n" title="Column amount / TOTAL">${pct(t[k], t.net)}</td>`).join('')}<td class="n" title="&gt;30++ / TOTAL">${pct(t.over30, t.net)}</td></tr>`;
+  h += `</tbody></table></div>`;
+  return h;
+}
+
+function renderPage(st, list) {
+  const isSum = st.form === 'summary', isTot = st.form === 'totals';
+  const now = new Date();
+  const scope = [
+    st.client === ALL ? 'for All Customers' : 'Customer : ' + esc(st.client),
+    st.parent === ALL ? '' : 'Parent ' + esc(st.parent),
+    st.dcr === ALL ? '' : 'DCR ' + esc(st.dcr),
+    st.mgr === ALL ? '' : 'Ops Manager ' + esc(st.mgr),
+    st.bucket === ALL ? '' : 'Aging ' + esc(st.bucket),
+    st.rollup ? 'Parent Company Rollup' : '',
+  ].filter(Boolean);
+  let body = `<div class="rhead">
+      <div class="stamp">Date: ${now.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' })}<br>${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }).toLowerCase()}</div>
+      <div class="titles"><p>NuCompass Mobility Services Inc.</p><h2>${isSum ? 'A/R Aging Summary' : isTot ? 'Open Receivables Aging Detail By Customer' : 'Open Receivables Aging Detail By Customer'}</h2>${isSum ? `<p>As of ${fmtD(DATA.asOf.NCM)}</p>` : ''}<p>Aged from Due Date, ${scope.join(' · ')}</p></div>
+      <div></div></div>`;
+  const header = isTot
+    ? ['Source System', 'As Of Date', 'Parent Company', 'Corp Code', 'Client', 'Open Invoices', 'Invoice Total', 'Fees', 'Non-Fees', 'Less Partial Payments', 'Net Amount', ...AGE_HEAD]
+    : isSum
+    ? ['Source System', 'As Of Date', 'Parent Company', 'Corp Code', 'Client', 'MGR', 'DCR', 'Open Invoices', 'TOTAL', ...SUM_HEAD, '>30++']
+    : ['Source System', 'As Of Date', 'Parent Company', 'Corp Code', 'Client', 'Invoice Date', 'Invoice #', 'Doc Type', 'TE Last Name', 'TE First Name', 'TE File', 'Due Date', 'Days Past Due', 'Aging Bucket',
+       'Invoice Total', 'Fees', 'Non-Fees', 'Net Amount', ...AGE_HEAD];
+  const rows = [];
+  let shown = 0;
+  for (const s of SOURCES.filter(x => st.src === ALL || x === st.src)) {
+    const part = list.filter(c => c.src === s);
+    if (!part.length) continue;
+    shown++;
+    const nCli = new Set(part.map(c => c.corp)).size;
+    body += `<h3 class="section">${esc(srcName(s))}<small>As of ${fmtD4(DATA.asOf[s])} · ${nCli} client${nCli === 1 ? '' : 's'} · ${part.length} open item${part.length === 1 ? '' : 's'}</small></h3>`;
+    body += isSum ? summarySection(s, part, st, rows) : isTot ? totalsSection(s, part, st, rows) : detailSection(s, part, st, rows);
+  }
+  if (!shown) body += `<div class="empty">No open receivables match these selections. Set a filter back to All.</div>`;
+  body += `<div class="foot"><span>Source: DatawarehouseNCM.dbo.FactOpenReceivable with DimCorpClient, DimInvoicedata (Fees) and DimInitials (MGR, DCR).</span></div>`;
+  $('page').innerHTML = body;
+  return { header, rows };
+}
+
+let lastExport = { st: null, header: [], rows: [] };
+function render() {
+  const st = readState();
+  const list = compute(st);
+  renderTiles(st, list);
+  lastExport = { st, ...renderPage(st, list) };
+  const n = $('notice');
+  n.hidden = false;
+  n.textContent = `Snapshot of the open receivables as of ${fmtD4(DATA.asOf.NCM)} (the populate run date). DatawarehouseNCM keeps one snapshot, so the as-of date is not a selection.`;
+}
+function exportCsv() {
+  const { st, header, rows } = lastExport;
+  if (!st || !rows.length) return;
+  const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = '﻿' + [header, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `OpenReceivables_${st.form}${st.rollup ? '_parent' : ''}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+initSelects();
+$('selections').addEventListener('change', () => render());
+$('selections').addEventListener('submit', e => e.preventDefault());
+$('b-export').addEventListener('click', exportCsv);
+$('b-reset').addEventListener('click', () => { $('selections').reset(); initSelects(); render(); });
+render();
+</script>
+</body>
+</html>
